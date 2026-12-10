@@ -26,6 +26,21 @@ def main():
         if not meta.get(key):
             sys.exit("meta.json needs a non-empty %r" % key)
 
+    mt = meta.get("manualTest")
+    if not isinstance(mt, dict) or mt.get("mode") not in ("designer", "run", "none"):
+        sys.exit('meta.json needs manualTest with mode "designer", "run" or "none"')
+    if not mt.get("why"):
+        sys.exit("manualTest needs a non-empty 'why': the reason for this mode")
+    if mt["mode"] != "none":
+        for key in ("worktree", "command", "steps"):
+            if not mt.get(key):
+                sys.exit("manualTest needs a non-empty %r" % key)
+        if not os.path.isdir(mt["worktree"]):
+            sys.exit("manualTest.worktree is not a directory: " + mt["worktree"])
+        if mt["mode"] == "designer" and not mt.get("data"):
+            sys.exit("manualTest in designer mode needs 'data': the entities and views to use. "
+                     "If no particular data is needed, use mode \"run\".")
+
     tpl = open(os.path.join(HERE, "page.tpl.html")).read()
     out = (tpl
            .replace("__TITLE__", meta["title"])

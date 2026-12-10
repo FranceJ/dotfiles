@@ -22,6 +22,7 @@ column. Do not spend effort re-deriving the mechanics.
 |---|---|
 | Diff extraction, whitespace-aware re-alignment, syntax highlighting | `build_diff.py` |
 | **Reading the diff and explaining every change block** | **you** |
+| **Saying how to test the change by hand** (`manualTest`) | **you** |
 | Explanation coverage gate | `annotate.py` |
 | Page assembly | `make_page.py` |
 | Publishing, and reading the notes back later | you, via `Artifact` / `ArtifactData` |
@@ -144,7 +145,22 @@ blank cells in the third column make the pane untrustworthy everywhere.
   "flaggedHeading": "Three places where behaviour actually changed",
   "flagged": [["f0-h5-b3", "Short claim", "the consequence"]],
   "exportTitle": "Review notes - PR #N (branch)",
-  "fileNotes": {"path/to/file.py": "What this file's share of the diff is."}
+  "fileNotes": {"path/to/file.py": "What this file's share of the diff is."},
+  "manualTest": {
+    "mode": "designer",
+    "why": "The chip only shows on a visual with a pending request, and designer mode has one.",
+    "worktree": "/abs/path/to/the/worktree",
+    "command": "make designer",
+    "url": "http://<local hostname>:<port>/content/<id>",
+    "data": [
+      {"entity": "Content `Fall hiking guide`", "where": "Content list, first row. It holds a visual with a pending request."}
+    ],
+    "setup": ["Turn on the flag `enableSomething` in the designer flag panel."],
+    "steps": [
+      {"do": "Open the content and look at the second visual.", "expect": "A chip `Rights requested` sits on the tile."}
+    ],
+    "notCovered": "Sending a real request. Designer mode has no handler for it."
+  }
 }
 ```
 
@@ -152,6 +168,64 @@ blank cells in the third column make the pane untrustworthy everywhere.
 would stop at in review, linked by block id. Leave it empty rather than padding
 it. `fileNotes` may contain inline HTML such as `<code>`; everything else is
 escaped.
+
+#### `manualTest` - how to check the change by hand
+
+Every guide says how to test the change by hand, in a panel under the flagged
+list. `make_page.py` refuses to build without it. Text in backticks renders as
+code.
+
+**Choose the mode by what data the check needs.**
+
+- `run` is the default. Use it when any ordinary record shows the change: a
+  layout, a label, a dialog, a flow that works on whatever the account holds.
+  The app runs against real services, so the check is closer to production.
+  `command` is the repository's local server command (`make run` in the app
+  repository).
+- `designer` is for a check that needs a particular data state that is slow or
+  impossible to find in a real account: a visual with a pending request, an
+  expired licence, an empty list, an error response. `command` is the
+  repository's mock-data command (`make designer` in the app repository). If
+  the repository has no such mode, use `run` and say in `setup` how to get the
+  data into that state.
+- `none` is for a diff with nothing to look at: a pure refactor of non-UI code,
+  tooling, docs. Only `why` is needed, and it says what stands in for the
+  manual check (the tests, a type check).
+
+A change can need both. Pick the mode that covers the most steps, and put the
+rest in `notCovered` with the other command.
+
+**Fields.**
+
+- `why`: one sentence on why this mode, in terms of the data.
+- `worktree`: the absolute path of the checkout that holds this change. The
+  reader has several worktrees and must not guess. For a pull request that
+  exists only on the remote, give the path after you check it out, or say in
+  `setup` which branch to check out where.
+- `command`: one command, run from `worktree`.
+- `url`: the first page to open, with the real local hostname. Read the
+  repository's instructions for it (its `CLAUDE.md` or README), because a
+  product is often served on its own hostname and `localhost` shows the wrong
+  one. When the port is chosen at start-up, write `<port>`.
+- `data`: required for `designer`. Each entry names one entity and where to
+  find it: the record's visible name, its id when the URL needs it, and the
+  view that lists it. Find these by reading the mock data (in the app
+  repository: `src/mock-api/` and `docs/designer-mode.md`), not by guessing.
+  Name the fixture that puts the change on screen and, where it matters, one
+  that must stay unchanged. If no fixture has the needed state, do not invent
+  one: say so in `notCovered`, or tell the user that a fixture is missing.
+- `setup`: anything to do first. A feature flag and where to set it, a
+  permission, a hostname, a temporary local trigger that is not in the diff.
+- `steps`: in order. Each has `do` (one action, naming the exact view and
+  control) and `expect` (what the reader sees if the change works). Cover the
+  flagged blocks first: each `behav` or `risk` block that a browser can settle
+  gets a step. Add one regression step for the nearest behaviour that must not
+  change.
+- `notCovered`: what these steps cannot show, and why.
+
+State only what you know. A step you did not run yourself is still worth
+writing, but do not write that it passes. If you did run the steps, say so in
+the `intro`.
 
 ### 6. Assemble and publish
 

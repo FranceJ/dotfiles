@@ -67,6 +67,18 @@ a{color:var(--accent);text-underline-offset:2px}
 .flagged li{color:var(--fg)}
 .flagged a{font-family:var(--font-mono);font-size:.82rem;font-weight:500}
 
+/* manual test panel */
+.manual{margin-block:18px;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:14px 16px}
+.manual h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--fg-dim);margin:0 0 10px;font-weight:600}
+.manual p{margin:0 0 8px;max-width:78ch}
+.manual dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0 0 12px}
+.manual dt{color:var(--fg-dim);font-size:.8rem}
+.manual dd{margin:0;overflow-wrap:anywhere}
+.manual code{font-family:var(--font-mono);font-size:.82rem;background:var(--line-soft);padding:1px 5px;border-radius:4px}
+.manual ol,.manual ul{margin:0 0 10px;padding-left:1.3em;display:flex;flex-direction:column;gap:7px}
+.manual .expect{display:block;color:var(--fg-dim)}
+.manual h3{font-size:.8rem;margin:10px 0 6px;font-weight:600}
+
 /* controls */
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line);
      padding-block:9px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -216,6 +228,8 @@ footer p{margin:0 0 7px;max-width:80ch}
     <ol id="flaggedList"></ol>
   </section>
 
+  <section class="manual" id="manual" hidden></section>
+
   <nav class="bar">
     <div class="files" id="files"></div>
     <div class="spacer"></div>
@@ -312,6 +326,32 @@ if (FLAGGED.length){
     const [id,t,s] = Array.isArray(f) ? f : [f.block, f.title, f.detail];
     return '<li><a href="#'+id+'">'+esc(t)+'</a>'+(s ? ' &mdash; '+esc(s) : '')+'</li>';
   }).join("");
+}
+
+/* ---------- manual test ---------- */
+const MANUAL = META.manualTest;
+if (MANUAL){
+  const code = t => esc(t).replace(/`([^`]+)`/g,"<code>$1</code>");
+  const MODES = {designer:"Designer mode (sample data)", run:"Local server (real data)", none:"No manual test"};
+  const rows = [["Mode", esc(MODES[MANUAL.mode] || MANUAL.mode)]];
+  if (MANUAL.worktree) rows.push(["Worktree", "<code>"+esc(MANUAL.worktree)+"</code>"]);
+  if (MANUAL.command) rows.push(["Start", "<code>"+esc(MANUAL.command)+"</code>"]);
+  if (MANUAL.url) rows.push(["Open", "<code>"+esc(MANUAL.url)+"</code>"]);
+  const list = (tag, items, fn) => items && items.length ? "<"+tag+">"+items.map(fn).join("")+"</"+tag+">" : "";
+  const el = document.getElementById("manual");
+  el.hidden = false;
+  el.innerHTML = "<h2>"+esc(MANUAL.heading || "How to test this by hand")+"</h2>"+
+    (MANUAL.why ? "<p>"+code(MANUAL.why)+"</p>" : "")+
+    "<dl>"+rows.map(([a,b])=>"<dt>"+a+"</dt><dd>"+b+"</dd>").join("")+"</dl>"+
+    (MANUAL.data && MANUAL.data.length ? "<h3>Data to use</h3>" : "")+
+    list("ul", MANUAL.data, d => "<li>"+code(typeof d === "string" ? d : d.entity)+
+      (d.where ? '<span class="expect">'+code(d.where)+"</span>" : "")+"</li>")+
+    (MANUAL.setup && MANUAL.setup.length ? "<h3>Before you start</h3>" : "")+
+    list("ul", MANUAL.setup, t => "<li>"+code(t)+"</li>")+
+    (MANUAL.steps && MANUAL.steps.length ? "<h3>Steps</h3>" : "")+
+    list("ol", MANUAL.steps, st => "<li>"+code(typeof st === "string" ? st : st.do)+
+      (st.expect ? '<span class="expect">Expected: '+code(st.expect)+"</span>" : "")+"</li>")+
+    (MANUAL.notCovered ? "<p><b>Not covered:</b> "+code(MANUAL.notCovered)+"</p>" : "");
 }
 
 /* ---------- controls ---------- */
