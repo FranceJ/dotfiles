@@ -1,11 +1,11 @@
 ---
 name: fe-review
-description: Run a local front-end review of a pull request, branch or working tree with a team of parallel specialist reviewers, and publish one merged review as an artifact. A fresh organizer session opens eight specialists in their own panes (performance, accessibility, visual design, software architecture, React best practices, domain, senior generalist, and a manual QA reviewer that walks the feature in a browser in both themes and on mobile), merges their findings, and keeps each finding's severity (important, question, nit, pre-existing). Use whenever the user asks for a "front-end review", "frontend review", "front end PR review", "FE PR", "FE review", "FE PR review", "specialist review", "UI review of this PR", "review this front-end change with the specialists", or asks to hand that review's findings to the implementer. Not for a plain "review this PR" or "code review", which belong to /code-review. Not for opening a pull request, which belongs to open-pr.
+description: Run a local front-end review of a pull request, branch or working tree with a team of parallel specialist reviewers, and publish one merged review as an artifact. A fresh organizer session opens ten specialists in their own panes (performance, accessibility, visual design, software architecture, React best practices, domain, senior generalist, an observability checker, a customer gate checker for feature flags, and a manual QA reviewer that walks the feature in a browser in both themes and on mobile), merges their findings, and keeps each finding's severity (important, question, nit, pre-existing). Use whenever the user asks for a "front-end review", "frontend review", "front end PR review", "FE PR", "FE review", "FE PR review", "specialist review", "UI review of this PR", "review this front-end change with the specialists", or asks to hand that review's findings to the implementer. Not for a plain "review this PR" or "code review", which belong to /code-review. Not for opening a pull request, which belongs to open-pr.
 ---
 
 # Front-end review
 
-This skill runs a review of a front-end change with eight specialist reviewers that work in parallel. The result is one private artifact that holds every finding with its severity and its specialist.
+This skill runs a review of a front-end change with ten specialist reviewers that work in parallel. The result is one private artifact that holds every finding with its severity and its specialist.
 
 You are the launcher. You do not review the code, and you do not organize the reviewers. A fresh organizer session does that, so that the review does not inherit your opinion of the change.
 
@@ -18,6 +18,7 @@ Find these facts. Ask the user only if you cannot infer one.
 - The pull request URL, if one exists.
 - The ticket, and the plan or design document that gives the intent.
 - One sentence on what the change does for a user, and the feature flag, if one exists.
+- What the feature plan says about the gate and about observability: the flag that each change sits behind, and the analytics events, logs or metrics that the plan names. If the plan puts analytics in a separate ticket, record that ticket.
 - The changed files (`git diff --stat <base>..<head>`).
 - The repository's rule files: `CLAUDE.md`, the architecture and glossary documents, and each nested `CLAUDE.md` near the changed files.
 - How to run the application locally for the manual QA reviewer. Read the repository's instructions. If a mode with mock data exists, prefer it.
@@ -29,7 +30,7 @@ If the working tree has uncommitted changes, tell the user that the reviewers se
 
 Copy `<skill>/assets/organizer-brief.md` to your scratchpad and replace each `{{PLACEHOLDER}}`. Do not add your opinion of the code. Do not list problems that you already know. A reviewer that receives a hypothesis confirms it.
 
-Keep the hard rules in the template. The rule against the type check, the linter and the tests matters most: eight panes that run them at one time use all of the machine's memory.
+Keep the hard rules in the template. The rule against the type check, the linter and the tests matters most: ten panes that run them at one time use all of the machine's memory.
 
 ## 3. Open the organizer
 
@@ -43,11 +44,11 @@ Put `--run-now` last. Use the worktree as the working directory, so that the org
 
 Then confirm that the pane started. Read its terminal with the `get-linked-context` shim (`terminal --node <id>`). A status of AGENT STATUS UNCONFIRMED is normal for a new pane.
 
-If this session does not run on the canvas, do the organizer's work in this session. Start the eight reviewers as parallel subagents with the Agent tool, one message with eight calls, and give each one its brief from the template. Then follow the template's sections "After the reviewers finish" and "The artifact".
+If this session does not run on the canvas, do the organizer's work in this session. Start the ten reviewers as parallel subagents with the Agent tool, one message with ten calls, and give each one its brief from the template. Then follow the template's sections "After the reviewers finish" and "The artifact".
 
 ## 4. Tell the user what runs
 
-Report the pane id, the commit range, the eight specialists and the limits (read only, no checks, no posts). Say that this session gets no notice when the review ends. The artifact link appears in the organizer pane.
+Report the pane id, the commit range, the ten specialists and the limits (read only, no checks, no posts). Say that this session gets no notice when the review ends. The artifact link appears in the organizer pane.
 
 If the user wants the result here, read the organizer's last message with the `get-linked-context` shim (`summary --node <id>`), or start a background wait on the organizer pane's state.
 

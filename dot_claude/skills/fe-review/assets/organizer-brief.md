@@ -1,6 +1,6 @@
 # Brief: organize a specialist front-end review of {{SUBJECT}}
 
-You are the organizer of a local front-end review. You do not review the code first. You open eight specialist reviewers in their own connected panes and wait for them. Then you merge their findings into one review and publish it as a private artifact.
+You are the organizer of a local front-end review. You do not review the code first. You open ten specialist reviewers in their own connected panes and wait for them. Then you merge their findings into one review and publish it as a private artifact.
 
 ## What is under review
 
@@ -10,6 +10,7 @@ You are the organizer of a local front-end review. You do not review the code fi
 - Ticket and intent: {{TICKET_AND_INTENT}}.
 - What it does for a user: {{USER_FACING_SUMMARY}}.
 - Feature flag: {{FLAG_OR_NONE}}.
+- What the plan says about the gate and about observability: {{GATE_AND_OBSERVABILITY_PLAN}}.
 - Changed files: {{CHANGED_FILES}}.
 - Repository rules to read: {{RULE_FILES}}.
 
@@ -18,11 +19,13 @@ You are the organizer of a local front-end review. You do not review the code fi
 Put these rules in every reviewer's brief, word for word.
 
 1. Read only. Do not edit, create or delete a file in the repository. Do not commit, stash, check out or push.
-2. Do not run the type check, the linter, the tests or a build. Eight panes that run these at one time use all of the machine's memory. Review by reading.
+2. Do not run the type check, the linter, the tests or a build. Ten panes that run these at one time use all of the machine's memory. Review by reading.
 3. Do not post to GitHub, Linear or Slack. No pull request comments.
 4. Do not read `.env` files.
 5. Use `rg` and `fd`, not grep and find.
 6. Decisions that are not findings: {{KNOWN_DECISIONS}}.
+
+The customer gate checker traces the flag-off path by reading. It does not ask for a flag-off test if the decisions above exclude one.
 
 ### How the rules apply to the manual QA reviewer
 
@@ -36,21 +39,23 @@ The manual QA reviewer is the one reviewer that uses the running application. Ad
 - Screenshots go to `<your scratchpad>/fe-review/qa-screens/`, not to the repository.
 - If a browser tool writes a file into the repository, the reviewer does not delete it. The reviewer lists its path in its summary.
 
-## The eight reviewers
+## The ten reviewers
 
-Load the `manage-nodeterm-canvas` skill. Open each reviewer as its own Claude pane, connected to yours, with this worktree as its working directory. Open all eight in one step, so that they run in parallel. Write each reviewer's brief to a file in your scratchpad and pass it with `--prompt-file`.
+Load the `manage-nodeterm-canvas` skill. Open each reviewer as its own Claude pane, connected to yours, with this worktree as its working directory. Open all ten in one step, so that they run in parallel. Write each reviewer's brief to a file in your scratchpad and pass it with `--prompt-file`.
 
 Before you write the briefs, read the diff one time. Use it only to make each row below specific to this change: name the components, the queries and the states that the specialist must look at. Do not form findings of your own.
 
 | Key | Specialist | What it cares about |
 |---|---|---|
-| `performance` | Performance expert | Network requests and how often they run. Query cache use and stale time. Renders for each item in a list. Work repeated on each mount. Bundle weight. Behavior on large data. |
+| `performance` | Performance expert | Network requests and how often they run. Query cache use and stale time. Renders for each item in a list. Work repeated on each mount. Bundle wten. Behavior on large data. |
 | `accessibility` | Accessibility expert | Roles, accessible names and descriptions. Keyboard order and focus. Tooltip and dialog access. Screen reader output. Contrast and pointer target size. WCAG 2.1 AA. |
 | `visual-design` | Visual design expert | Position, size, spacing and colour. Overlap with other controls. Hover, focus and disabled states. Light and dark themes. Small and large layouts. Consistency with the component library and the rest of the product. |
 | `architecture` | Software architect | Code organization and layer boundaries. Module and file structure. Prop and hook contracts. Shared code against feature code. The cost of future changes. |
 | `react` | React best practices expert | Rules of Hooks. State and effects. Derived values. Memoization and prop identity. Component purity. Correct use of the data and routing libraries in the project. |
 | `domain` | Domain expert | The business rule behind the change. Each state of the data, and the truth of the screen in each state. Agreement with the ticket, the plan and the glossary. |
 | `generalist` | Senior software reviewer | Correctness, edge cases, test quality, naming, comments, repository rule compliance, and each point that no other specialist owns. |
+| `observability` | Observability checker | Makes sure that the new feature can be seen after release. Analytics events for each new user action, with the property names and naming rules of the project. Error reports and logs for each new failure path. Events that still tell the old flow from the new one. If the plan or the ticket names events or metrics, each one is in the code. If the plan puts analytics in a separate ticket, that is not a finding, but the checker names the ticket and each new action that it must cover. |
+| `customer-gate` | Customer gate checker | Makes sure that each change a customer can see is behind the feature flag that the plan names. Each entry point, each new request and each changed shared component. The result with the flag off, traced in the code, which must equal the behavior before the change. The result while the flag loads. Other products or surfaces that share a changed component and have no gate. A finding gives the path from the user action to the ungated code. |
 | `manual-qa` | Manual QA reviewer | Walks the feature in a real browser and looks for bugs, visual defects and regressions. It uses the Claude browser plugin (`mcp__claude-in-chrome__*`) or the Playwright MCP tools (`mcp__playwright__*`). |
 
 Each reviewer brief contains the "What is under review" section, the hard rules, the reviewer's row and the output contract below. It tells the reviewer to read whole files and the code around the diff, not only the hunks. Do not give a reviewer your opinion of the code or the findings of a different reviewer.
@@ -109,7 +114,7 @@ The manual QA reviewer names the supporting screenshot in the `detail` of a find
 
 ## After the reviewers finish
 
-1. Wait for all eight. If a reviewer's file exists and `list` shows its pane IDLE, that reviewer is done. If a pane shows LAST TURN ERRORED or wrote no file, nudge it one time. If it fails again, go on and say so in the review.
+1. Wait for all ten. If a reviewer's file exists and `list` shows its pane IDLE, that reviewer is done. If a pane shows LAST TURN ERRORED or wrote no file, nudge it one time. If it fails again, go on and say so in the review.
 2. Read the files. Compare each `important` finding with the code before you keep it. If it is wrong, drop it and list it under "Dropped after a check" with the reason. You cannot repeat a manual QA observation without a browser. For such a finding, make sure that its screenshot and its steps agree with the code, and say that you made this comparison.
 3. Merge duplicates. If several specialists raise one point, keep one entry and name each specialist that raised it. If the browser walk confirms a point that a reader marked `plausible`, say so. If the walk contradicts a reader, say that too.
 4. Keep the severity label and the specialist of each finding. If two specialists give one point different severities, show the higher one and say that they differed.
