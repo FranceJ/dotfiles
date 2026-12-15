@@ -38,11 +38,14 @@ The server:
 - If none runs, the planner, and only the planner, starts one in the background and waits for its ready line, which names the URL. At the end it stops that server by process id.
 - Every QA agent: never start or stop a server, and never run a dependency install or any build target. One server per agent uses too much memory, and parallel installs in one worktree collide.
 - If the server keeps data per browser tab (a mock data mode often does), agents on one URL do not share data. Say so in each agent's brief.
+- Before it opens any QA agent, the planner loads the URL itself and makes sure that the page answers. A dev server can listen on one address family only (for example IPv6 `[::1]`), so a hostname that resolves to the other family does not connect. If the URL from the instructions fails, the planner tries `localhost` and `127.0.0.1` on the same port, and gives the agents the URL that worked.
+- Browser storage (localStorage, cookies) is shared by every tab of one browser profile, even where the mock data is per tab. State that the app saves there, such as a selection or a dismissed banner, can leak from one agent's tab into another's. The planner checks the code for what the feature saves in browser storage and tells each agent: clear that state at the start of its walk, and do not report a value that another agent's walk left behind.
 
 The browser:
 
 - The planner opens one new Chrome window for the whole QA effort, through the browser tool, before it opens any QA agent. It never uses a window that the user already has open, because the user keeps working in their own windows while the review runs. It gives each QA agent that window and tells it to work only in its own new tab in that window.
 - Every QA agent: open your own new tab in the QA window and work only in it. Do not touch another tab or another window.
+- A QA agent's browser tools may not see the window or tab group that the planner opened, because each session gets its own tab group. If an agent cannot see the QA window, it opens its own new tab group and works only there. It never takes over the user's existing tabs, and it still never resizes a window.
 - Every QA agent: never resize the browser window. All agents share one window, so a resize by one agent breaks the walk of every other agent, and on the user's screen it disrupts their work. Set the viewport with device emulation instead, which changes only the page you test: Chrome DevTools emulation (the Chrome DevTools MCP tools) or a Playwright page viewport. If no emulation tool works, skip the viewport checks, keep the default window size, and say which checks you skipped.
 - Every QA agent: use the Claude in Chrome plugin (`mcp__claude-in-chrome__*`) for the walk. If it does not work, use the Playwright MCP tools (`mcp__playwright__*`). If no browser tool works, write a file with an empty `findings` list and a summary of the failure. Do not review by reading in place of the walk.
 
