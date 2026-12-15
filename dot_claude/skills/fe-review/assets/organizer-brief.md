@@ -27,17 +27,40 @@ Put these rules in every reviewer's brief, word for word.
 
 The customer gate checker traces the flag-off path by reading. It does not ask for a flag-off test if the decisions above exclude one.
 
-### How the rules apply to the manual QA reviewer
+### Manual QA: a QA planner with parallel QA agents
 
-The manual QA reviewer is the one reviewer that uses the running application. Add this section to its brief, after the hard rules.
+The `manual-qa` reviewer is a QA planner. It does not walk the application itself. It starts one server, splits the walk into passes, runs one QA agent per pass in parallel on that server, and merges their results. Put this whole section in the QA planner's brief, after the hard rules, and tell the planner to put the parts marked "every QA agent" into each QA agent's brief.
 
-- Rule 2 still holds for the type check, the linter and the tests. The reviewer uses one local server for this worktree: {{HOW_TO_RUN_THE_APP}}.
-- Before you write its brief, look for a server that already runs for this worktree. Use `lsof -nP -iTCP -sTCP:LISTEN`, then read the working directory of each candidate process.
-- If a server runs, give the reviewer its URL and tell it not to start a second one.
-- If no server runs, only the manual QA reviewer starts one. It stops that server by process id at the end of its work.
-- Rule 1 still holds. Changes that the reviewer makes through the browser to mock or local data are permitted.
-- Screenshots go to `<your scratchpad>/fe-review/qa-screens/`, not to the repository.
-- If a browser tool writes a file into the repository, the reviewer does not delete it. The reviewer lists its path in its summary.
+The server:
+
+- Rule 2 still holds for the type check, the linter and the tests. The QA effort uses one local server for this worktree: {{HOW_TO_RUN_THE_APP}}.
+- The planner first looks for a server that already runs for this worktree. It uses `lsof -nP -iTCP -sTCP:LISTEN`, then reads the working directory of each candidate process. If one runs, the planner uses its URL.
+- If none runs, the planner, and only the planner, starts one in the background and waits for its ready line, which names the URL. At the end it stops that server by process id.
+- Every QA agent: never start or stop a server, and never run a dependency install or any build target. One server per agent uses too much memory, and parallel installs in one worktree collide.
+- If the server keeps data per browser tab (a mock data mode often does), agents on one URL do not share data. Say so in each agent's brief.
+
+The browser:
+
+- The planner opens one new Chrome window for the whole QA effort, through the browser tool, before it opens any QA agent. It never uses a window that the user already has open, because the user keeps working in their own windows while the review runs. It gives each QA agent that window and tells it to work only in its own new tab in that window.
+- Every QA agent: open your own new tab in the QA window and work only in it. Do not touch another tab or another window.
+- Every QA agent: never resize the browser window. All agents share one window, so a resize by one agent breaks the walk of every other agent, and on the user's screen it disrupts their work. Set the viewport with device emulation instead, which changes only the page you test: Chrome DevTools emulation (the Chrome DevTools MCP tools) or a Playwright page viewport. If no emulation tool works, skip the viewport checks, keep the default window size, and say which checks you skipped.
+- Every QA agent: use the Claude in Chrome plugin (`mcp__claude-in-chrome__*`) for the walk. If it does not work, use the Playwright MCP tools (`mcp__playwright__*`). If no browser tool works, write a file with an empty `findings` list and a summary of the failure. Do not review by reading in place of the walk.
+
+The passes:
+
+- The planner splits the walk into 3 or 4 passes, never more than 4, and opens one QA agent per pass as its own Claude pane, connected to the planner, in this worktree. It opens them in one step, so that they run in parallel. Suggested passes, made specific to the change:
+  1. The main flow, with each data state the change handles.
+  2. Keyboard and screen reader: tab order, focus, names, live regions, and the accessibility tree.
+  3. Mobile, sizes and themes: a phone viewport with touch, a narrow and a wide viewport, 200 percent zoom, light and dark themes, all through emulation.
+  4. Regressions: each other surface that shares a changed component, and error states.
+- If the mock data cannot reach a state through the screen (for example, too few records to reach a limit), an agent may add data to the mock store from the page, and says how it did so.
+- Every QA agent: rule 1 still holds. Changes made through the browser to mock or local data are permitted. Screenshots go to `<your scratchpad>/fe-review/qa-screens/<pass>/`, not to the repository. If a browser tool writes a file into the repository, do not delete it; list its path in your summary.
+- Every QA agent writes `<your scratchpad>/fe-review/qa-<pass>.json` in the output contract format, and ends its turn.
+
+Merging:
+
+- The planner waits for every QA agent's file. It merges them into `<your scratchpad>/fe-review/manual-qa.json`, keeps the pass that found each finding, drops duplicates across passes, and stops the server it started.
+- In its summary the planner records how long the QA effort took, how many agents ran, and anything about the shared server or the shared window that did not work.
 
 ## The ten reviewers
 
@@ -56,24 +79,23 @@ Before you write the briefs, read the diff one time. Use it only to make each ro
 | `generalist` | Senior software reviewer | Correctness, edge cases, test quality, naming, comments, repository rule compliance, and each point that no other specialist owns. |
 | `observability` | Observability checker | Makes sure that the new feature can be seen after release. Analytics events for each new user action, with the property names and naming rules of the project. Error reports and logs for each new failure path. Events that still tell the old flow from the new one. If the plan or the ticket names events or metrics, each one is in the code. If the plan puts analytics in a separate ticket, that is not a finding, but the checker names the ticket and each new action that it must cover. |
 | `customer-gate` | Customer gate checker | Makes sure that each change a customer can see is behind the feature flag that the plan names. Each entry point, each new request and each changed shared component. The result with the flag off, traced in the code, which must equal the behavior before the change. The result while the flag loads. Other products or surfaces that share a changed component and have no gate. A finding gives the path from the user action to the ungated code. |
-| `manual-qa` | Manual QA reviewer | Walks the feature in a real browser and looks for bugs, visual defects and regressions. It uses the Claude browser plugin (`mcp__claude-in-chrome__*`) or the Playwright MCP tools (`mcp__playwright__*`). |
+| `manual-qa` | QA planner | Runs the browser walk through 3 or 4 parallel QA agents on one server and one dedicated Chrome window, and merges what they saw into bugs, visual defects and regressions. See "Manual QA: a QA planner with parallel QA agents". |
 
 Each reviewer brief contains the "What is under review" section, the hard rules, the reviewer's row and the output contract below. It tells the reviewer to read whole files and the code around the diff, not only the hunks. Do not give a reviewer your opinion of the code or the findings of a different reviewer.
 
-The manual QA brief differs in three ways:
+The QA planner's brief differs in two ways:
 
-- It has the section on how the rules apply to it.
-- It does not tell the reviewer to read whole files. It tells the reviewer to walk the application and to report only behavior that it saw. Each finding gives the URL, the exact steps, the result and the expected result.
-- If no browser tool works, the reviewer writes a file with an empty `findings` list and a summary of the failure. It does not review by reading in place of the walk.
+- It has the section "Manual QA: a QA planner with parallel QA agents".
+- It does not tell the planner or its agents to read whole files. The agents walk the application and report only behavior that they saw. Each finding gives the URL, the exact steps, the result and the expected result.
 
-The manual QA reviewer walks the feature and each edge case that it can reach. Make this list specific to the change:
+The QA agents together walk the feature and each edge case that they can reach. Give the planner this list, made specific to the change, and have it divide the list across its passes:
 
 - Each new or changed element at rest, on pointer hover, with keyboard focus, and after a press.
 - Each data state that the change handles, and the nearest states that it does not handle.
 - The other controls near the change, and each action that the screen offers (add, remove, reorder, open, close).
-- A narrow window, a wide window, and 200 percent zoom.
+- A narrow viewport, a wide viewport, and 200 percent zoom, set through emulation, not by resizing the window.
 - Both themes. Do each visual check in light mode and in dark mode, through the application's theme switch if one exists. Take a screenshot of each state in each theme.
-- The mobile view, in a phone-size viewport with touch (for example 390 by 844). The bar is that the feature is usable: a user can see each state, read each message and reach each control, with no control covered or out of reach. If a mobile view existed before the change, the change must not make it worse. Compare a changed element with an unchanged one on the same page.
+- The mobile view, in an emulated phone-size viewport with touch (for example 390 by 844). The bar is that the feature is usable: a user can see each state, read each message and reach each control, with no control covered or out of reach. If a mobile view existed before the change, the change must not make it worse. Compare a changed element with an unchanged one on the same page.
 - Read-only or restricted access, if the product has it.
 - Regressions: the nearest behavior that must not change, and each other surface that shares a changed component.
 - Errors and warnings in the browser console.
@@ -108,9 +130,9 @@ Severity meanings. Keep each label unchanged in the final review.
 - `question`: the reviewer cannot tell from the code, and the author must answer.
 - `pre_existing`: a problem that was there before this change.
 
-`confirmed` means that the reviewer traced the point in the code. `plausible` means that the point depends on something that the reviewer cannot see, for example a browser. For the manual QA reviewer, `confirmed` means that it saw the behavior and can give the steps. An empty `findings` list is a valid result. A reviewer must not invent findings.
+`confirmed` means that the reviewer traced the point in the code. `plausible` means that the point depends on something that the reviewer cannot see, for example a browser. For the QA planner and its agents, `confirmed` means that an agent saw the behavior and can give the steps. An empty `findings` list is a valid result. A reviewer must not invent findings.
 
-The manual QA reviewer names the supporting screenshot in the `detail` of a finding. Its `file` and `line` point at the code that causes the behavior, or at the component that renders it.
+The QA planner names the supporting screenshot in the `detail` of a finding. Its `file` and `line` point at the code that causes the behavior, or at the component that renders it.
 
 ## After the reviewers finish
 

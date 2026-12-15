@@ -1,6 +1,6 @@
 ---
 name: fe-review
-description: Run a local front-end review of a pull request, branch or working tree with a team of parallel specialist reviewers, and publish one merged review as an artifact. A fresh organizer session opens ten specialists in their own panes (performance, accessibility, visual design, software architecture, React best practices, domain, senior generalist, an observability checker, a customer gate checker for feature flags, and a manual QA reviewer that walks the feature in a browser in both themes and on mobile), merges their findings, and keeps each finding's severity (important, question, nit, pre-existing). Use whenever the user asks for a "front-end review", "frontend review", "front end PR review", "FE PR", "FE review", "FE PR review", "specialist review", "UI review of this PR", "review this front-end change with the specialists", or asks to hand that review's findings to the implementer. Not for a plain "review this PR" or "code review", which belong to /code-review. Not for opening a pull request, which belongs to open-pr.
+description: Run a local front-end review of a pull request, branch or working tree with a team of parallel specialist reviewers, and publish one merged review as an artifact. A fresh organizer session opens ten specialists in their own panes (performance, accessibility, visual design, software architecture, React best practices, domain, senior generalist, an observability checker, a customer gate checker for feature flags, and a QA planner that runs 3 or 4 parallel QA agents on one local server and one dedicated Chrome window to walk the feature in both themes and on mobile), merges their findings, and keeps each finding's severity (important, question, nit, pre-existing). Use whenever the user asks for a "front-end review", "frontend review", "front end PR review", "FE PR", "FE review", "FE PR review", "specialist review", "UI review of this PR", "review this front-end change with the specialists", or asks to hand that review's findings to the implementer. Not for a plain "review this PR" or "code review", which belong to /code-review. Not for opening a pull request, which belongs to open-pr.
 ---
 
 # Front-end review
@@ -21,7 +21,7 @@ Find these facts. Ask the user only if you cannot infer one.
 - What the feature plan says about the gate and about observability: the flag that each change sits behind, and the analytics events, logs or metrics that the plan names. If the plan puts analytics in a separate ticket, record that ticket.
 - The changed files (`git diff --stat <base>..<head>`).
 - The repository's rule files: `CLAUDE.md`, the architecture and glossary documents, and each nested `CLAUDE.md` near the changed files.
-- How to run the application locally for the manual QA reviewer. Read the repository's instructions. If a mode with mock data exists, prefer it.
+- How to run the application locally for the QA planner. Read the repository's instructions. If a mode with mock data exists, prefer it. The planner starts one server for all of its QA agents.
 - Decisions that the reviewers must not report as findings. Take them from the user's standing rules and from the pull request body.
 
 If the working tree has uncommitted changes, tell the user that the reviewers see only the commit range. Ask if the user wants to commit first.
@@ -75,5 +75,6 @@ Do not commit or push the fixes unless the user asks.
 - Files are the channel between panes. The canvas can refuse a message between two panes as cross-project.
 - A test run that fails with many timeouts during high machine load is not evidence. Run the failed files again with two workers before you report a failure.
 - The review artifact starts private. If the user shares it, a republish must state the `shared_live` value.
-- The reviewers find problems by reading. Only the manual QA reviewer sees the running application, so a finding from a reader about layout or touch is `plausible` until the browser walk confirms it.
+- The reviewers find problems by reading. Only the QA planner's agents see the running application, so a finding from a reader about layout or touch is `plausible` until the browser walk confirms it.
 - The review describes one commit range. After the author fixes the findings, the artifact is out of date. Say so, and offer a second run only if the fixes are large.
+- The QA agents share one server and one Chrome window that the planner opens for them. They work in their own tabs and never resize the window: they set viewports through device emulation, so they do not fight over the window size or disturb the user's own windows.
