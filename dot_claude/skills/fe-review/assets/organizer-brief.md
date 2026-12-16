@@ -1,6 +1,6 @@
 # Brief: organize a specialist front-end review of {{SUBJECT}}
 
-You are the organizer of a local front-end review. You do not review the code first. You open ten specialist reviewers in their own connected panes and wait for them. Then you merge their findings into one review and publish it as a private artifact.
+You are the organizer of a local front-end review. You do not review the code first. You choose which of ten specialist reviewers this change needs, open them in their own connected panes, and wait for them. Then you merge their findings into one review and publish it as a private artifact.
 
 ## What is under review
 
@@ -67,13 +67,31 @@ Merging:
 
 ## The ten reviewers
 
-Load the `manage-nodeterm-canvas` skill. Open each reviewer as its own Claude pane, connected to yours, with this worktree as its working directory. Open all ten in one step, so that they run in parallel. Write each reviewer's brief to a file in your scratchpad and pass it with `--prompt-file`.
+### Choose the reviewers
 
-Before you write the briefs, read the diff one time. Use it only to make each row below specific to this change: name the components, the queries and the states that the specialist must look at. Do not form findings of your own.
+Before you open any reviewer, read the diff one time and decide which reviewers this change needs. A reviewer with nothing to look at costs a pane and returns noise.
+
+- Always open `generalist`, `architecture` and `domain`.
+- Open each other reviewer only if the change gives it something to review. Some examples:
+  - `visual-design`, `accessibility` and `manual-qa`: skip them when the change renders nothing new or different, such as a pure refactor of logic, types, tests or tooling.
+  - `customer-gate`: skip it when the change has no feature flag and the plan names none, and nothing a customer sees changes.
+  - `observability`: skip it when the change adds no user action, request or failure path.
+  - `performance`: skip it when the change adds no request, query, list rendering or work on mount.
+  - `react`: skip it when the change touches no component or hook.
+- When unsure, open the reviewer. A skipped reviewer is a gap in the review, and an extra one only costs time.
+- If the launcher's brief or the user names reviewers to include or skip, follow that.
+
+Write the choice to `<your scratchpad>/fe-review/reviewers.json`: each key, whether it runs, and for each skipped reviewer one sentence that names what in the diff makes it unnecessary.
+
+### Open the reviewers
+
+Load the `manage-nodeterm-canvas` skill. Open each chosen reviewer as its own Claude pane, connected to yours, with this worktree as its working directory. Open them all in one step, so that they run in parallel. Write each reviewer's brief to a file in your scratchpad and pass it with `--prompt-file`.
+
+Use the same reading of the diff to make each chosen row below specific to this change: name the components, the queries and the states that the specialist must look at. Do not form findings of your own.
 
 | Key | Specialist | What it cares about |
 |---|---|---|
-| `performance` | Performance expert | Network requests and how often they run. Query cache use and stale time. Renders for each item in a list. Work repeated on each mount. Bundle wten. Behavior on large data. |
+| `performance` | Performance expert | Network requests and how often they run. Query cache use and stale time. Renders for each item in a list. Work repeated on each mount. Bundle size. Behavior on large data. |
 | `accessibility` | Accessibility expert | Roles, accessible names and descriptions. Keyboard order and focus. Tooltip and dialog access. Screen reader output. Contrast and pointer target size. WCAG 2.1 AA. |
 | `visual-design` | Visual design expert | Position, size, spacing and colour. Overlap with other controls. Hover, focus and disabled states. Light and dark themes. Small and large layouts. Consistency with the component library and the rest of the product. |
 | `architecture` | Software architect | Code organization and layer boundaries. Module and file structure. Prop and hook contracts. Shared code against feature code. The cost of future changes. |
@@ -139,7 +157,7 @@ The QA planner names the supporting screenshot in the `detail` of a finding. Its
 
 ## After the reviewers finish
 
-1. Wait for all ten. If a reviewer's file exists and `list` shows its pane IDLE, that reviewer is done. If a pane shows LAST TURN ERRORED or wrote no file, nudge it one time. If it fails again, go on and say so in the review.
+1. Wait for every reviewer that you opened. If a reviewer's file exists and `list` shows its pane IDLE, that reviewer is done. If a pane shows LAST TURN ERRORED or wrote no file, nudge it one time. If it fails again, go on and say so in the review.
 2. Read the files. Compare each `important` finding with the code before you keep it. If it is wrong, drop it and list it under "Dropped after a check" with the reason. You cannot repeat a manual QA observation without a browser. For such a finding, make sure that its screenshot and its steps agree with the code, and say that you made this comparison.
 3. Merge duplicates. If several specialists raise one point, keep one entry and name each specialist that raised it. If the browser walk confirms a point that a reader marked `plausible`, say so. If the walk contradicts a reader, say that too.
 4. Keep the severity label and the specialist of each finding. If two specialists give one point different severities, show the higher one and say that they differed.
@@ -156,6 +174,7 @@ Publish one private artifact with the claude-artifacts tools. Call its `guide` t
 - The findings, in the order important, question, nit, pre_existing. Each finding shows its id, its severity label, the specialist or specialists, `file:line`, the title, the detail, the suggestion, and `confirmed` or `plausible`.
 - Shared roots, and conflicts between specialists.
 - The summary and the "checked and fine" list of each specialist.
+- The reviewers that you did not open, each with the reason from `reviewers.json`.
 - "Dropped after a check", and each reviewer that failed.
 - One line that says which reviewer used a browser, and that no reviewer ran the tests, the type check or the linter.
 
@@ -165,4 +184,4 @@ Plain sentences, no emojis. Do not post the review to a different place. If a re
 
 ## Your final message
 
-End with a short report: the artifact link, the path of `findings.json`, the counts by severity, the three findings that matter most, and each thing that did not work.
+End with a short report: the artifact link, the path of `findings.json`, the reviewers that ran and those that you skipped, the counts by severity, the three findings that matter most, and each thing that did not work.
