@@ -60,4 +60,5 @@ Installing dependencies is allowed: run `make install` when a repo has that targ
 Use rg not grep, fd not find.
 Use context7 MCP for finding up-to-date SDK documentation.
 Use Linear MCP for interacting with Linear issues.
+Every Linear ticket Claude creates carries the `AI ✨` label, in addition to any other labels it needs.
 On the nodeterm canvas, every pane an agent opens goes inside a coloured group frame with a descriptive label (item name and ticket id where there is one): open it with `--group`, or wrap it with `group --nodes <id> --label "..." --color <colour>` right after opening.
